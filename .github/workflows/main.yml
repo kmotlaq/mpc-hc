@@ -7,6 +7,8 @@ jobs:
   build-x64:
     runs-on: windows-2022
     timeout-minutes: 120
+    env:
+      VSCMD_START_DIR: ${{ github.workspace }}
     steps:
       - name: Checkout (with submodules)
         uses: actions/checkout@v4
@@ -19,11 +21,18 @@ jobs:
           choco install nasm -y --no-progress
           "C:\Program Files\NASM" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Create build.user.bat
-        shell: cmd
-        run: echo @ECHO OFF> build.user.bat
+        shell: pwsh
+        run: |
+          @"
+          @ECHO OFF
+          SET "MPCHC_WINSDK_VER=10.0.22621.0"
+          "@ | Set-Content -Path build.user.bat -Encoding ascii
+          Get-Content build.user.bat
       - name: Build MPC-HC x64 Release (Main)
         shell: cmd
-        run: build.bat Build x64 Main Release
+        run: |
+          cd /d "%GITHUB_WORKSPACE%"
+          build.bat Build x64 Main Release Silent
       - name: Upload MPC-HC x64
         uses: actions/upload-artifact@v4
         with:
